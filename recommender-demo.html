@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>商品推荐是怎么工作的 · 案例 36</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2316211F'/%3E%3Crect x='6' y='11' width='20' height='15' rx='2' fill='none' stroke='%237FDBC8' stroke-width='2'/%3E%3Cpath d='M10 11 l2 -5 h8 l2 5' fill='none' stroke='%23E4B363' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#F5F6F2;
+  --surface:#FFFFFF;
+  --ink:#16211F;
+  --ink-2:#2C3B38;
+  --muted:#66756F;
+  --line:#DEE4DF;
+  --teal:#0E7C6B;
+  --teal-soft:#BFE3D8;
+  --clay:#B4501F;
+  --gold:#C08A2E;
+  --code-bg:#12201D;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  line-height:1.75;font-size:16px;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1080px;margin:0 auto;padding:0 clamp(16px,4vw,40px);}
+.hero{padding:clamp(48px,8vw,96px) 0 clamp(36px,6vw,64px);border-bottom:1px solid var(--line);}
+.hero-grid{display:grid;grid-template-columns:1fr;gap:32px;align-items:center;}
+@media(min-width:860px){.hero-grid{grid-template-columns:1.15fr .85fr;gap:48px;}}
+.kicker{font-size:13px;letter-spacing:.18em;color:var(--teal);font-weight:600;margin-bottom:18px;}
+h1{font-family:Georgia,"Songti SC","Noto Serif SC",serif;font-size:clamp(30px,5.2vw,52px);line-height:1.18;letter-spacing:-.01em;font-weight:700;}
+.hero-sub{margin-top:20px;font-size:clamp(15px,1.9vw,18px);color:var(--ink-2);max-width:36em;}
+.meta{margin-top:26px;display:flex;flex-wrap:wrap;gap:10px;}
+.meta span{font-size:12.5px;color:var(--muted);border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;}
+.hero-stage{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px 18px;}
+.hero-stage svg{display:block;width:100%;height:auto;}
+main{padding:8px 0 72px;}
+section{padding:clamp(40px,6vw,64px) 0;border-bottom:1px solid var(--line);}
+section:last-of-type{border-bottom:none;}
+.sec-head{margin-bottom:28px;}
+.sec-no{font-family:Georgia,serif;font-size:12px;letter-spacing:.16em;color:var(--clay);text-transform:uppercase;font-weight:600;margin-bottom:10px;}
+h2{font-family:Georgia,"Songti SC",serif;font-size:clamp(24px,3.6vw,34px);line-height:1.25;font-weight:700;}
+.lead{margin-top:14px;color:var(--ink-2);max-width:42em;font-size:16px;}
+.lead strong{color:var(--ink);font-weight:700;}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:clamp(18px,3vw,26px);}
+.panel + .panel{margin-top:20px;}
+.grid-2{display:grid;grid-template-columns:1fr;gap:20px;}
+@media(min-width:820px){.grid-2{grid-template-columns:1fr 1fr;}}
+.chart-title{font-size:15px;font-weight:700;color:var(--ink);margin-bottom:4px;}
+.chart-note{font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.6;}
+.cmp{display:grid;grid-template-columns:1fr;gap:16px;}
+@media(min-width:720px){.cmp{grid-template-columns:1fr 1fr;}}
+.cmp-card{border:1px solid var(--line);border-radius:10px;padding:18px;background:#FBFCFA;}
+.cmp-card h3{font-size:15px;margin-bottom:6px;}
+.cmp-card p{font-size:13.5px;color:var(--ink-2);}
+.cmp-card .tagline{display:inline-block;font-size:11.5px;color:var(--teal);background:#F1FAF7;border:1px solid var(--teal-soft);border-radius:4px;padding:1px 8px;margin-bottom:10px;}
+.cmp-card.clay .tagline{color:var(--clay);background:#FBF3EE;border-color:#EBC9B8;}
+.controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px;}
+.btn{appearance:none;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:6px;padding:0 18px;height:44px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line);}
+.btn.ghost:hover{background:#FAFBF9;}
+.chip-row{display:flex;flex-wrap:wrap;gap:8px;}
+.chip{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:8px 14px;font-size:13.5px;cursor:pointer;font-family:inherit;transition:border-color .15s,background .15s;}
+.chip.on{background:var(--teal);border-color:var(--teal);color:#fff;}
+.matrix-wrap{overflow-x:auto;}
+table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13.5px;}
+th,td{text-align:center;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap;}
+th{font-size:12px;letter-spacing:.04em;color:var(--muted);font-weight:600;background:#FAFBF9;}
+td.row-name{text-align:left;font-weight:600;}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#EAEFEC;border:1px solid var(--line);}
+.dot.on{background:var(--teal);border-color:var(--teal);}
+.sim-list{display:flex;flex-direction:column;gap:10px;margin-top:6px;}
+.sim-row{display:grid;grid-template-columns:96px 1fr 56px;gap:10px;align-items:center;}
+.sim-row .name{font-size:13.5px;font-weight:600;}
+.sim-bar{height:8px;border-radius:4px;background:#EAEFEC;overflow:hidden;}
+.sim-bar i{display:block;height:100%;background:var(--teal-soft);border-radius:4px;}
+.sim-row .val{font-family:Consolas,monospace;font-size:13px;color:var(--muted);text-align:right;}
+.rec-list{display:flex;flex-direction:column;gap:12px;margin-top:6px;}
+.rec-item{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:#FBFCFA;}
+.rec-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;}
+.rec-name{font-size:15px;font-weight:700;}
+.rec-score{font-family:Consolas,monospace;font-size:13px;color:var(--clay);font-weight:700;}
+.rec-reason{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.6;}
+.tag-pill{display:inline-block;font-size:11px;color:var(--teal);border:1px solid var(--teal-soft);background:#F1FAF7;border-radius:4px;padding:1px 6px;margin-right:5px;}
+.score-track{height:8px;border-radius:4px;background:#EAEFEC;overflow:hidden;margin-top:10px;}
+.score-track i{display:block;height:100%;background:var(--gold);border-radius:4px;}
+.empty{font-size:13.5px;color:var(--muted);padding:18px 4px;}
+.notes{display:grid;grid-template-columns:1fr;gap:12px;margin-top:6px;}
+.notes li{list-style:none;padding:14px 18px;background:var(--surface);border:1px solid var(--line);border-radius:8px;font-size:14.5px;color:var(--ink-2);}
+.notes li b{color:var(--ink);}
+.key-points{display:grid;grid-template-columns:1fr;gap:14px;margin-top:22px;}
+@media(min-width:760px){.key-points{grid-template-columns:1fr 1fr;}}
+.kp{border-left:3px solid var(--teal);background:var(--surface);padding:14px 18px;border-radius:0 8px 8px 0;}
+.kp h4{font-size:15px;margin-bottom:4px;}
+.kp p{font-size:13.5px;color:var(--muted);line-height:1.65;}
+footer{padding:36px 0 48px;color:var(--muted);font-size:12.5px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);}
+footer a{color:var(--teal);text-decoration:none;}
+@media(prefers-reduced-motion:reduce){}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="kicker">人工智能通识 · 案例 36 · 商品推荐（个性化推荐）</div>
+      <h1>商品推荐<br>是怎么工作的</h1>
+      <p class="hero-sub">用户没有搜索，系统却主动把商品摆到眼前。这一页用两个可交互的小演示，拆开推荐背后的两条思路：找相似的人，和给商品打向量分数。</p>
+      <div class="meta">
+        <span>协同过滤</span>
+        <span>用户相似 / 商品相似</span>
+        <span>向量匹配排序</span>
+        <span>纯前端演示</span>
+      </div>
+    </div>
+    <div class="hero-stage" aria-hidden="true">
+      <svg viewBox="0 0 420 250" role="img">
+        <g stroke="#0E7C6B" stroke-width="1.6" opacity=".5">
+          <line x1="70" y1="70" x2="210" y2="125"/>
+          <line x1="70" y1="180" x2="210" y2="125"/>
+          <line x1="350" y1="70" x2="210" y2="125"/>
+          <line x1="350" y1="180" x2="210" y2="125"/>
+        </g>
+        <circle cx="70" cy="70" r="12" fill="#0E7C6B" stroke="#fff" stroke-width="2"/>
+        <circle cx="70" cy="180" r="12" fill="#0E7C6B" stroke="#fff" stroke-width="2"/>
+        <circle cx="350" cy="70" r="12" fill="#0E7C6B" stroke="#fff" stroke-width="2"/>
+        <circle cx="350" cy="180" r="12" fill="#0E7C6B" stroke="#fff" stroke-width="2"/>
+        <circle cx="210" cy="125" r="14" fill="#B4501F" stroke="#fff" stroke-width="2"/>
+        <g fill="#66756F" font-size="11" font-family="Consolas,monospace" text-anchor="middle">
+          <text x="70" y="48">用户</text><text x="70" y="208">用户</text>
+          <text x="350" y="48">用户</text><text x="350" y="208">用户</text>
+          <text x="210" y="102">推荐</text>
+        </g>
+      </svg>
+      <div class="chart-note" style="margin:8px 6px 0;">相似用户的偏好汇总后，打分高的商品排在前面。</div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ===== 01 问题：推荐 vs 搜索 ===== -->
+  <section id="task">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-no">01 / 问题</div>
+        <h2>用户没搜索，系统为什么推荐？</h2>
+        <p class="lead">搜索要用户先提问题；推荐则根据用户过去的行为，主动选择可能感兴趣的商品或内容。一个是“人找货”，一个是“货找人”。</p>
+      </div>
+      <div class="cmp">
+        <div class="cmp-card">
+          <span class="tagline">搜索</span>
+          <h3>用户先说出想要什么</h3>
+          <p>用户输入关键词，系统从候选里找出相关结果。没有提问，就没有结果；商品是否相关，主要对照这条查询来判断。</p>
+        </div>
+        <div class="cmp-card clay">
+          <span class="tagline">推荐</span>
+          <h3>系统根据历史行为主动推</h3>
+          <p>即使用户什么都没输，系统也会看他看过、买过、点过什么，推断可能的兴趣，从海量候选里挑出少量商品摆到首页。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 02 两条思路 ===== -->
+  <section id="ideas">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-no">02 / 思路</div>
+        <h2>从哪里找“可能喜欢”的商品</h2>
+        <p class="lead">相似用户的行为可以帮助发现可能喜欢的商品。推荐通常沿两条线索走：商品之间像不像，用户之间像不像。</p>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <div class="chart-title">商品相似：买过手机，可能想看耳机</div>
+          <div class="chart-note">两件商品经常被同一批人一起买，就认为它们相关。买过手机的人，系统接着推耳机、保护壳这类搭配商品。</div>
+        </div>
+        <div class="panel">
+          <div class="chart-title">用户相似：A 新买的，也许 B 也想要</div>
+          <div class="chart-note">A、B 买过相似的 T 恤、裤子和帽子；A 后来买了皮鞋，系统就可能把皮鞋推荐给 B。这是<strong>协同过滤</strong>：利用群体行为，而不是只比商品外观。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 03 协同过滤演示 ===== -->
+  <section id="cf">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-no">03 / 演示一 · 协同过滤</div>
+        <h2>找最像的用户，借他的购物车推荐</h2>
+        <p class="lead">下面是 5 位用户的购买记录。选一位“当前用户”，系统计算他和其他用户的相似度，再把<strong>相似用户买过、而他还没买</strong>的商品挑出来排序。默认选用户 B，正好复现老师讲的皮鞋例子。</p>
+      </div>
+
+      <div class="panel">
+        <div class="controls">
+          <label for="user-select" style="font-size:13.5px;color:var(--muted);">当前用户</label>
+          <select id="user-select" class="btn ghost" style="height:40px;padding:0 12px;"></select>
+        </div>
+        <div class="matrix-wrap">
+          <table id="matrix">
+            <thead><tr><th>用户</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:20px;">
+        <div class="panel">
+          <div class="chart-title">与其他用户的相似度</div>
+          <div class="chart-note">相似度用购买向量的余弦计算：共同买过的商品越多、两人购买数量越接近，分数越高。</div>
+          <div class="sim-list" id="sim-list"></div>
+        </div>
+        <div class="panel">
+          <div class="chart-title">给当前用户的推荐</div>
+          <div class="chart-note">候选商品来自相似用户的购物车；分数等于各相似用户相似度的累加。当前用户已经买过的商品不再出现。</div>
+          <div class="rec-list" id="cf-rec"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 04 向量表示演示 ===== -->
+  <section id="vec">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-no">04 / 演示二 · 向量匹配</div>
+        <h2>把兴趣和商品写成向量，再比远近</h2>
+        <p class="lead">把商品与用户表示成可比较的向量，推荐就能处理多种行为和商品的关系，而不必手写每一条搭配规则。勾选你的兴趣标签，生成偏好向量；每个商品向量和它求相似度，按分数排序。</p>
+      </div>
+      <div class="panel">
+        <div class="controls">
+          <div class="chip-row" id="tag-row"></div>
+        </div>
+        <div class="chart-note">相似度取两个向量的余弦：方向越接近，分数越高。这里商品向量由标签决定，接近代表兴趣关联，不等于价格或外观相同。</div>
+        <div class="rec-list" id="vec-rec"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 05 难点与局限 ===== -->
+  <section id="limits">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-no">05 / 局限</div>
+        <h2>推荐不只是“把货推给人”那么简单</h2>
+        <p class="lead">点击不等于喜欢，系统的判断会受噪声影响；而冷启动、信息茧房和隐私问题，是推荐系统一直要面对的难点。</p>
+      </div>
+      <ul class="notes">
+        <li><b>行为不等于真实偏好。</b>点击可能只是误触，送礼也不代表本人喜欢；把一次行为当成长期兴趣，推荐就会跑偏。</li>
+        <li><b>冷启动。</b>新用户没有购买记录，新商品也没有被买过，系统缺少可比较的线索，很难给出靠谱推荐。</li>
+        <li><b>信息茧房。</b>系统只重复用户的旧兴趣，看到的选择会越来越窄，新的可能兴趣反而被挡住。</li>
+        <li><b>隐私、公平与多样性。</b>推荐涉及个人行为数据，也可能带来差别定价；好的评估除了点击和排序分数，还要看多样性、新商品机会和用户选择权。</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===== 06 结论 ===== -->
+  <section id="conclusion">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-no">06 / 小结</div>
+        <h2>一页看懂商品推荐</h2>
+      </div>
+      <div class="key-points">
+        <div class="kp"><h4>推荐是主动的</h4><p>不需要用户提问，系统依据历史行为，从海量候选里挑出少量可能感兴趣的商品。</p></div>
+        <div class="kp"><h4>两条线索</h4><p>商品相似看经常被一起买的商品；用户相似看习惯接近的人，借他的购物车做协同过滤。</p></div>
+        <div class="kp"><h4>向量用于排序</h4><p>用户和商品都表示成向量，用向量之间的关系打分排序，匹配关系可以比较、也可以学习。</p></div>
+        <div class="kp"><h4>评估要更全面</h4><p>只看点击不够，还要兼顾多样性、新商品机会、隐私和用户自己的选择权。</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <span>苏州大学 · 人工智能通识 · 案例 36 商品推荐</span>
+  <span><a href="index.html">← 返回个人主页</a></span>
+</footer>
+
+<script>
+const TAGS = ["数码","服饰","运动","书籍","游戏"];
+const PRODUCTS = [
+  {id:"phone",    name:"手机",       tags:["数码"]},
+  {id:"earphone", name:"耳机",       tags:["数码"]},
+  {id:"kbd",      name:"机械键盘",   tags:["数码","游戏"]},
+  {id:"tshirt",   name:"T 恤",       tags:["服饰"]},
+  {id:"pants",    name:"裤子",       tags:["服饰"]},
+  {id:"cap",      name:"帽子",       tags:["服饰"]},
+  {id:"shoes",    name:"皮鞋",       tags:["服饰"]},
+  {id:"heels",    name:"高跟鞋",     tags:["服饰"]},
+  {id:"skirt",    name:"裙子",       tags:["服饰"]},
+  {id:"bottle",   name:"运动水壶",   tags:["运动"]},
+  {id:"ball",     name:"篮球",       tags:["运动"]},
+  {id:"novel",    name:"小说",       tags:["书籍"]}
+];
+const pmap = Object.fromEntries(PRODUCTS.map(p=>[p.id,p]));
+const USERS = [
+  {id:"A", name:"用户 A", bought:["tshirt","pants","cap","shoes"]},
+  {id:"B", name:"用户 B", bought:["tshirt","pants","cap"]},
+  {id:"C", name:"用户 C", bought:["phone","earphone","kbd"]},
+  {id:"D", name:"用户 D", bought:["heels","skirt","shoes"]},
+  {id:"E", name:"用户 E", bought:["novel","ball","bottle"]}
+];
+
+function vecOf(bought){
+  return PRODUCTS.map(p=>bought.includes(p.id)?1:0);
+}
+function cosine(a,b){
+  const dot=a.reduce((s,x,i)=>s+x*b[i],0);
+  const na=Math.sqrt(a.reduce((s,x)=>s+x*x,0));
+  const nb=Math.sqrt(b.reduce((s,x)=>s+x*x,0));
+  if(na===0||nb===0)return 0;
+  return dot/(na*nb);
+}
+
+/* ---------- 演示一：基于用户的协同过滤 ---------- */
+const userSelect=document.getElementById("user-select");
+const matrixBody=document.querySelector("#matrix tbody");
+const matrixHead=document.querySelector("#matrix thead tr");
+const simList=document.getElementById("sim-list");
+const cfRec=document.getElementById("cf-rec");
+
+PRODUCTS.forEach(p=>{
+  const th=document.createElement("th");
+  th.textContent=p.name;
+  matrixHead.appendChild(th);
+});
+
+USERS.forEach(u=>{
+  const opt=document.createElement("option");
+  opt.value=u.id; opt.textContent=u.name;
+  userSelect.appendChild(opt);
+});
+
+function renderMatrix(uid){
+  matrixBody.innerHTML="";
+  USERS.forEach(u=>{
+    const tr=document.createElement("tr");
+    if(u.id===uid)tr.style.background="#F1FAF7";
+    const td=document.createElement("td");
+    td.className="row-name"; td.textContent=u.name;
+    tr.appendChild(td);
+    PRODUCTS.forEach(p=>{
+      const c=document.createElement("td");
+      const d=document.createElement("span");
+      d.className="dot"+(u.bought.includes(p.id)?" on":"");
+      c.appendChild(d); tr.appendChild(c);
+    });
+    matrixBody.appendChild(tr);
+  });
+}
+
+function renderCF(uid){
+  userSelect.value=uid;
+  const me=USERS.find(u=>u.id===uid);
+  const meV=vecOf(me.bought);
+  const sims=USERS.filter(u=>u.id!==uid).map(u=>({
+    u, s:cosine(meV,vecOf(u.bought))
+  })).sort((a,b)=>b.s-a.s);
+
+  renderMatrix(uid);
+
+  simList.innerHTML="";
+  sims.forEach(({u,s})=>{
+    const row=document.createElement("div"); row.className="sim-row";
+    const name=document.createElement("div"); name.className="name"; name.textContent=u.name;
+    const bar=document.createElement("div"); bar.className="sim-bar";
+    const fill=document.createElement("i");
+    fill.style.width=(Math.round(s*100))+"%";
+    bar.appendChild(fill);
+    const val=document.createElement("div"); val.className="val"; val.textContent=s.toFixed(2);
+    row.append(name,bar,val); simList.appendChild(row);
+  });
+
+  const cand={};
+  sims.forEach(({u,s})=>{
+    if(s<=0)return;
+    u.bought.forEach(pid=>{
+      if(me.bought.includes(pid))return;
+      if(!cand[pid])cand[pid]={score:0,sources:[]};
+      cand[pid].score+=s;
+      cand[pid].sources.push({name:u.name,s});
+    });
+  });
+  const rec=Object.entries(cand).map(([pid,c])=>({pid,...c}))
+    .sort((a,b)=>b.score-a.score);
+
+  cfRec.innerHTML="";
+  if(rec.length===0){
+    cfRec.innerHTML='<div class="empty">当前用户和其他用户没有共同购买线索，暂时没有可借的推荐。</div>';
+    return;
+  }
+  rec.forEach(r=>{
+    const p=pmap[r.pid];
+    const item=document.createElement("div"); item.className="rec-item";
+    const top=document.createElement("div"); top.className="rec-top";
+    const nm=document.createElement("span"); nm.className="rec-name"; nm.textContent=p.name;
+    const sc=document.createElement("span"); sc.className="rec-score"; sc.textContent="匹配度 "+r.score.toFixed(2);
+    top.append(nm,sc);
+    const tags=document.createElement("div");
+    p.tags.forEach(t=>{
+      const pill=document.createElement("span"); pill.className="tag-pill"; pill.textContent=t;
+      tags.appendChild(pill);
+    });
+    const src=r.sources.map(x=>x.name+"（相似度 "+x.s.toFixed(2)+"）").join("、");
+    const reason=document.createElement("div"); reason.className="rec-reason";
+    reason.textContent="来自相似用户："+src+"，他们买过这件而你还没买。";
+    item.append(top,tags,reason);
+    cfRec.appendChild(item);
+  });
+}
+
+userSelect.addEventListener("change",()=>renderCF(userSelect.value));
+
+/* ---------- 演示二：标签向量匹配 ---------- */
+const tagRow=document.getElementById("tag-row");
+const vecRec=document.getElementById("vec-rec");
+const selected=new Set();
+
+TAGS.forEach(t=>{
+  const b=document.createElement("button");
+  b.type="button"; b.className="chip"; b.textContent=t;
+  b.addEventListener("click",()=>{
+    if(selected.has(t)){selected.delete(t); b.classList.remove("on");}
+    else{selected.add(t); b.classList.add("on");}
+    renderVec();
+  });
+  tagRow.appendChild(b);
+});
+
+function renderVec(){
+  vecRec.innerHTML="";
+  if(selected.size===0){
+    vecRec.innerHTML='<div class="empty">先在上面勾选一个或多个兴趣标签，系统会按偏好向量给商品排序。</div>';
+    return;
+  }
+  const pvec=TAGS.map(t=>selected.has(t)?1:0);
+  const ranked=PRODUCTS.map(p=>{
+    const g=TAGS.map(t=>p.tags.includes(t)?1:0);
+    return {p, sim:cosine(pvec,g)};
+  }).filter(x=>x.sim>0).sort((a,b)=>b.sim-a.sim);
+
+  if(ranked.length===0){
+    vecRec.innerHTML='<div class="empty">当前偏好没有匹配到商品。</div>';
+    return;
+  }
+  ranked.forEach(({p,sim})=>{
+    const item=document.createElement("div"); item.className="rec-item";
+    const top=document.createElement("div"); top.className="rec-top";
+    const nm=document.createElement("span"); nm.className="rec-name"; nm.textContent=p.name;
+    const sc=document.createElement("span"); sc.className="rec-score"; sc.textContent="相似度 "+sim.toFixed(2);
+    top.append(nm,sc);
+    const tags=document.createElement("div");
+    p.tags.forEach(t=>{
+      const pill=document.createElement("span"); pill.className="tag-pill"; pill.textContent=t;
+      tags.appendChild(pill);
+    });
+    const track=document.createElement("div"); track.className="score-track";
+    const fill=document.createElement("i"); fill.style.width=(Math.round(sim*100))+"%";
+    track.appendChild(fill);
+    item.append(top,tags,track);
+    vecRec.appendChild(item);
+  });
+}
+
+renderCF("B");
+renderVec();
+</script>
+</body>
+</html>
