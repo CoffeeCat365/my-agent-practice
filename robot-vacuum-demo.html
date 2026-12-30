@@ -4,20 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>扫地机器人是怎么工作的 · 案例 34</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2316211F'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%237FDBC8' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23E4B363'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070A0E'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%2335E0C4' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23F2B84B'/%3E%3C/svg%3E">
 <style>
 :root{
-  --bg:#F5F6F2;
-  --surface:#FFFFFF;
-  --ink:#16211F;
-  --ink-2:#2C3B38;
-  --muted:#66756F;
-  --line:#DEE4DF;
-  --teal:#0E7C6B;
-  --teal-soft:#BFE3D8;
-  --clay:#B4501F;
-  --gold:#C08A2E;
-  --code-bg:#12201D;
+  --bg:#070A0E;
+  --surface:#0E151B;
+  --surface-2:#131E26;
+  --ink:#ECF4F6;
+  --ink-2:#B4C4C9;
+  --muted:#7B8E93;
+  --line:rgba(150,182,192,.16);
+  --teal:#35E0C4;
+  --teal-soft:rgba(53,224,196,.28);
+  --clay:#FF7A5C;
+  --gold:#F2B84B;
+  --code-bg:#0A1216;
 }
 *{margin:0;padding:0;box-sizing:border-box;}
 html{scroll-behavior:smooth;}
@@ -26,27 +27,57 @@ body{
   font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
   line-height:1.75;font-size:16px;
   -webkit-font-smoothing:antialiased;
+  position:relative;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-2;
+  background:
+    radial-gradient(900px 480px at 16% -8%, rgba(53,224,196,.10), transparent 62%),
+    radial-gradient(760px 420px at 94% 2%, rgba(90,169,255,.07), transparent 60%),
+    linear-gradient(180deg,#070A0E 0%,#080D12 50%,#06090C 100%);
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(150,182,192,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(150,182,192,.05) 1px, transparent 1px);
+  background-size:56px 56px, 56px 56px;
+  mask-image:radial-gradient(circle at 50% 18%, #000 0%, transparent 76%);
+  -webkit-mask-image:radial-gradient(circle at 50% 18%, #000 0%, transparent 76%);
 }
 .wrap{max-width:1080px;margin:0 auto;padding:0 clamp(16px,4vw,40px);}
 .hero{padding:clamp(48px,8vw,96px) 0 clamp(36px,6vw,64px);border-bottom:1px solid var(--line);}
 .hero-grid{display:grid;grid-template-columns:1fr;gap:32px;align-items:center;}
 @media(min-width:860px){.hero-grid{grid-template-columns:1.15fr .85fr;gap:48px;}}
-.kicker{font-size:13px;letter-spacing:.18em;color:var(--teal);font-weight:600;margin-bottom:18px;}
-h1{font-family:Georgia,"Songti SC","Noto Serif SC",serif;font-size:clamp(30px,5.2vw,52px);line-height:1.18;letter-spacing:-.01em;font-weight:700;}
+.kicker{font-family:"SFMono-Regular",Consolas,"Cascadia Mono",monospace;font-size:12px;letter-spacing:.2em;color:var(--teal);font-weight:600;margin-bottom:18px;}
+h1{
+  font-size:clamp(30px,5.2vw,54px);line-height:1.14;letter-spacing:-.02em;font-weight:700;
+  background:linear-gradient(100deg,#FFFFFF 6%,#BFEFE6 56%,#5AA9FF 100%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+}
 .hero-sub{margin-top:20px;font-size:clamp(15px,1.9vw,18px);color:var(--ink-2);max-width:36em;}
 .meta{margin-top:26px;display:flex;flex-wrap:wrap;gap:10px;}
-.meta span{font-size:12.5px;color:var(--muted);border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;}
-.hero-stage{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px 18px;}
+.meta span{font-family:"SFMono-Regular",Consolas,monospace;font-size:11.5px;letter-spacing:.05em;color:var(--muted);border:1px solid var(--line);background:rgba(255,255,255,.02);border-radius:999px;padding:4px 11px;}
+.hero-stage{
+  background:linear-gradient(160deg,rgba(19,30,38,.92),rgba(10,17,22,.92));
+  border:1px solid var(--line);border-radius:14px;padding:22px 18px;
+  box-shadow:0 30px 60px -42px rgba(53,224,196,.5), inset 0 1px 0 rgba(255,255,255,.04);
+}
 .hero-stage svg{display:block;width:100%;height:auto;}
 main{padding:8px 0 72px;}
 section{padding:clamp(40px,6vw,64px) 0;border-bottom:1px solid var(--line);}
 section:last-of-type{border-bottom:none;}
 .sec-head{margin-bottom:28px;}
-.sec-no{font-family:Georgia,serif;font-size:12px;letter-spacing:.16em;color:var(--clay);text-transform:uppercase;font-weight:600;margin-bottom:10px;}
-h2{font-family:Georgia,"Songti SC",serif;font-size:clamp(24px,3.6vw,34px);line-height:1.25;font-weight:700;}
+.sec-no{font-family:"SFMono-Regular",Consolas,monospace;font-size:11.5px;letter-spacing:.2em;color:var(--clay);text-transform:uppercase;font-weight:600;margin-bottom:10px;}
+h2{font-size:clamp(23px,3.4vw,33px);line-height:1.28;font-weight:700;letter-spacing:-.01em;color:var(--ink);}
 .lead{margin-top:14px;color:var(--ink-2);max-width:42em;font-size:16px;}
 .lead strong{color:var(--ink);font-weight:700;}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:clamp(18px,3vw,26px);}
+.panel{
+  background:linear-gradient(175deg,rgba(19,30,38,.86),rgba(11,18,23,.9));
+  border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,26px);
+  box-shadow:0 30px 60px -46px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.035);
+}
 .panel + .panel{margin-top:20px;}
 .grid-2{display:grid;grid-template-columns:1fr;gap:20px;}
 @media(min-width:820px){.grid-2{grid-template-columns:1fr 1fr;}}
@@ -56,42 +87,47 @@ h2{font-family:Georgia,"Songti SC",serif;font-size:clamp(24px,3.6vw,34px);line-h
 .chart-note{font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.6;}
 .cmp{display:grid;grid-template-columns:1fr;gap:16px;}
 @media(min-width:720px){.cmp{grid-template-columns:1fr 1fr;}}
-.cmp-card{border:1px solid var(--line);border-radius:10px;padding:18px;background:#FBFCFA;}
-.cmp-card h3{font-size:15px;margin-bottom:6px;}
+.cmp-card{border:1px solid var(--line);border-radius:10px;padding:18px;background:rgba(255,255,255,.02);}
+.cmp-card h3{font-size:15px;margin-bottom:6px;color:var(--ink);}
 .cmp-card p{font-size:13.5px;color:var(--ink-2);}
-.cmp-card .tagline{display:inline-block;font-size:11.5px;color:var(--teal);background:#F1FAF7;border:1px solid var(--teal-soft);border-radius:4px;padding:1px 8px;margin-bottom:10px;}
-.cmp-card.clay .tagline{color:var(--clay);background:#FBF3EE;border-color:#EBC9B8;}
+.cmp-card .tagline{display:inline-block;font-family:"SFMono-Regular",Consolas,monospace;font-size:11px;letter-spacing:.06em;color:var(--teal);background:rgba(53,224,196,.10);border:1px solid var(--teal-soft);border-radius:4px;padding:1px 8px;margin-bottom:10px;}
+.cmp-card.clay .tagline{color:var(--clay);background:rgba(255,122,92,.10);border-color:rgba(255,122,92,.32);}
 .controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;}
-.controls label{font-size:13px;color:var(--muted);}
-.btn{appearance:none;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:6px;padding:0 18px;height:44px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;}
-.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line);}
-.btn.ghost:hover{background:#FAFBF9;}
-.controls select{height:40px;border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:0 10px;font-family:inherit;font-size:13.5px;color:var(--ink);}
+.controls label{font-family:"SFMono-Regular",Consolas,monospace;font-size:12px;letter-spacing:.05em;color:var(--muted);}
+.btn{appearance:none;border:1px solid var(--teal);background:var(--teal);color:#04120F;border-radius:6px;padding:0 18px;height:44px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;transition:filter .16s,box-shadow .16s;}
+.btn:hover{filter:brightness(1.08);box-shadow:0 0 22px -6px rgba(53,224,196,.55);}
+.btn.ghost{background:rgba(255,255,255,.02);color:var(--ink-2);border-color:var(--line);font-weight:600;}
+.btn.ghost:hover{color:var(--ink);border-color:rgba(53,224,196,.4);background:rgba(53,224,196,.08);box-shadow:none;}
+.controls select{height:40px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);padding:0 10px;font-family:inherit;font-size:13.5px;color:var(--ink);}
 .controls input[type=range]{accent-color:var(--teal);width:120px;}
 .board-wrap{margin-top:6px;}
-canvas{width:100%;height:auto;display:block;background:#FBFCFA;border:1px solid var(--line);border-radius:10px;}
+canvas{width:100%;height:auto;display:block;background:#0A1116;border:1px solid var(--line);border-radius:10px;box-shadow:inset 0 0 40px -18px rgba(53,224,196,.35);}
 .stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px;}
-@media(min-width:760px){.stat-grid{grid-template-columns:repeat(4,1fr);}}
-.stat{background:#FBFCFA;border:1px solid var(--line);border-radius:8px;padding:10px 12px;}
+@media(min-width:760px){.stat-grid{grid-template-columns:repeat(auto-fit,minmax(112px,1fr));}}
+.dyn{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:12px 14px;border:1px dashed var(--line);border-radius:8px;background:rgba(53,224,196,.04);margin-bottom:16px;}
+.dyn label{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ink-2);cursor:pointer;user-select:none;}
+.dyn input[type=checkbox]{width:16px;height:16px;accent-color:var(--teal);cursor:pointer;margin:0;}
+.dyn .hint{font-size:12.5px;color:var(--muted);line-height:1.6;}
+.stat{background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:8px;padding:10px 12px;}
 .stat span{display:block;font-size:12px;color:var(--muted);}
-.stat b{font-family:Consolas,monospace;font-size:16px;color:var(--ink);}
+.stat b{font-family:"SFMono-Regular",Consolas,monospace;font-size:17px;color:var(--teal);}
 .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--muted);}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:middle;}
 .legend .obs{border-radius:2px;}
 .tip{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.6;}
 .notes{display:grid;grid-template-columns:1fr;gap:12px;margin-top:6px;}
-.notes li{list-style:none;padding:14px 18px;background:var(--surface);border:1px solid var(--line);border-radius:8px;font-size:14.5px;color:var(--ink-2);}
+.notes li{list-style:none;padding:14px 18px;background:rgba(255,255,255,.022);border:1px solid var(--line);border-left:2px solid rgba(53,224,196,.35);border-radius:8px;font-size:14.5px;color:var(--ink-2);}
 .notes li b{color:var(--ink);}
 .key-points{display:grid;grid-template-columns:1fr;gap:14px;margin-top:22px;}
 @media(min-width:760px){.key-points{grid-template-columns:1fr 1fr;}}
-.kp{border-left:3px solid var(--teal);background:var(--surface);padding:14px 18px;border-radius:0 8px 8px 0;}
-.kp h4{font-size:15px;margin-bottom:4px;}
+.kp{border-left:3px solid var(--teal);background:rgba(53,224,196,.05);padding:14px 18px;border-radius:0 8px 8px 0;}
+.kp h4{font-size:15px;margin-bottom:4px;color:var(--ink);}
 .kp p{font-size:13.5px;color:var(--muted);line-height:1.65;}
-.algo-card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;}
-.algo-card h3{font-size:15px;margin-bottom:6px;}
+.algo-card{background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:10px;padding:18px;}
+.algo-card h3{font-size:15px;margin-bottom:6px;color:var(--ink);}
 .algo-card p{font-size:13px;color:var(--ink-2);}
 .algo-card ul{margin:8px 0 0 18px;font-size:13px;color:var(--muted);}
-footer{padding:36px 0 48px;color:var(--muted);font-size:12.5px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);}
+footer{padding:36px 0 48px;color:var(--muted);font-family:"SFMono-Regular",Consolas,monospace;font-size:12px;letter-spacing:.04em;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);}
 footer a{color:var(--teal);text-decoration:none;}
 </style>
 </head>
@@ -114,33 +150,33 @@ footer a{color:var(--teal);text-decoration:none;}
       <svg viewBox="0 0 420 250" role="img">
         <defs>
           <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
-            <path d="M30 0H0V30" fill="none" stroke="#DEE4DF" stroke-width="1"/>
+            <path d="M30 0H0V30" fill="none" stroke="#1E2E37" stroke-width="1"/>
           </pattern>
         </defs>
-        <rect x="15" y="15" width="390" height="220" fill="#FBFCFA" stroke="#DEE4DF"/>
+        <rect x="15" y="15" width="390" height="220" fill="#0B1218" stroke="#1E2E37"/>
         <rect x="15" y="15" width="390" height="220" fill="url(#grid)"/>
         <!-- obstacles -->
-        <rect x="135" y="45" width="30" height="90" fill="#16211F" opacity=".88"/>
-        <rect x="285" y="105" width="90" height="30" fill="#16211F" opacity=".88"/>
-        <rect x="225" y="45" width="30" height="60" fill="#16211F" opacity=".88"/>
-        <rect x="45" y="165" width="60" height="30" fill="#16211F" opacity=".88"/>
+        <rect x="135" y="45" width="30" height="90" fill="#2A3B46" opacity=".95"/>
+        <rect x="285" y="105" width="90" height="30" fill="#2A3B46" opacity=".95"/>
+        <rect x="225" y="45" width="30" height="60" fill="#2A3B46" opacity=".95"/>
+        <rect x="45" y="165" width="60" height="30" fill="#2A3B46" opacity=".95"/>
         <!-- dirt -->
-        <g fill="#C08A2E">
+        <g fill="#F2B84B">
           <circle cx="105" cy="75" r="5"/><circle cx="195" cy="105" r="5"/><circle cx="255" cy="165" r="5"/>
           <circle cx="345" cy="60" r="5"/><circle cx="375" cy="195" r="5"/><circle cx="180" cy="195" r="5"/>
         </g>
         <!-- path -->
         <path d="M45 195 L90 195 L90 135 L120 135 L120 75 L180 75 L180 120 L240 120 L240 150 L300 150 L300 195 L360 195"
-              fill="none" stroke="#0E7C6B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6" opacity=".65"/>
+              fill="none" stroke="#35E0C4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6" opacity=".75"/>
         <!-- robot -->
-        <circle cx="45" cy="195" r="13" fill="#0E7C6B" stroke="#fff" stroke-width="3"/>
-        <circle cx="45" cy="195" r="4" fill="#fff" opacity=".85"/>
+        <circle cx="45" cy="195" r="13" fill="#35E0C4" stroke="#0B1218" stroke-width="3"/>
+        <circle cx="45" cy="195" r="4" fill="#0B1218" opacity=".8"/>
         <g fill="#66756F" font-size="10.5" font-family="Consolas,monospace" text-anchor="middle">
           <text x="45" y="232">起点</text>
         </g>
         <text x="365" y="232" fill="#66756F" font-size="10.5" font-family="Consolas,monospace" text-anchor="middle">终点</text>
       </svg>
-      <div class="chart-note" style="margin:8px 6px 0;">深色是障碍，金色是垃圾，绿色是机器人，虚线是规划出来的路径。</div>
+      <div class="chart-note" style="margin:8px 6px 0;">石板色方块是障碍，金色是垃圾，青色是机器人，虚线是规划出来的路径。</div>
     </div>
   </div>
 </header>
@@ -200,7 +236,7 @@ footer a{color:var(--teal);text-decoration:none;}
       <div class="sec-head">
         <div class="sec-no">03 / 交互演示</div>
         <h2>三种策略，同一张地图</h2>
-        <p class="lead">深色格子是障碍，金色圆点是垃圾，绿色圆是机器人。选择策略后点“开始”，观察路径、清理进度和步数。切换策略会重置这张地图。</p>
+        <p class="lead">石板色格子是障碍，金色圆点是垃圾，青色圆是机器人。选择策略后点“开始”，观察路径、清理进度和步数。切换策略会重置这张地图。勾选下面两个开关，地图就不再静止：垃圾会重新冒出来，障碍会挪位置。</p>
       </div>
 
       <div class="panel">
@@ -219,22 +255,30 @@ footer a{color:var(--teal);text-decoration:none;}
           <button id="new-map" class="btn ghost" type="button">新地图</button>
         </div>
 
+        <div class="dyn">
+          <label><input type="checkbox" id="dyn-dirt"> 垃圾随机产生</label>
+          <label><input type="checkbox" id="dyn-obst"> 障碍物缓慢移动</label>
+          <span class="hint">默认关闭。打开后环境会在清扫途中变化：垃圾按约 5% 的概率在走过的地面重新出现，障碍按约 4% 的概率挪到相邻空格。三种策略每走一步都重新搜索一遍，所以能自动适应变化。</span>
+        </div>
+
         <div class="board-wrap">
           <canvas id="board" width="600" height="400"></canvas>
         </div>
 
         <div class="stat-grid">
-          <div class="stat"><span>已清理垃圾</span><b id="cleaned">0 / 30</b></div>
+          <div class="stat"><span>已清理垃圾</span><b id="cleaned">0</b></div>
+          <div class="stat"><span>在场垃圾</span><b id="remaining">30</b></div>
           <div class="stat"><span>地面覆盖</span><b id="coverage">0%</b></div>
           <div class="stat"><span>步数</span><b id="steps">0</b></div>
           <div class="stat"><span>重复清扫</span><b id="revisits">0</b></div>
+          <div class="stat"><span>扰动（新增 / 移动）</span><b id="events">0 / 0</b></div>
         </div>
 
         <div class="legend">
-          <span><i class="obs" style="background:#16211F;"></i>障碍</span>
-          <span><i style="background:#C08A2E;"></i>垃圾</span>
-          <span><i style="background:#0E7C6B;"></i>机器人</span>
-          <span><i style="background:#EEF8F5;border:1px solid #DEE4DF;"></i>已清扫地面</span>
+          <span><i class="obs" style="background:#2A3B46;"></i>障碍</span>
+          <span><i style="background:#F2B84B;"></i>垃圾</span>
+          <span><i style="background:#35E0C4;"></i>机器人</span>
+          <span><i style="background:rgba(53,224,196,.14);border:1px solid rgba(53,224,196,.35);"></i>已清扫地面</span>
         </div>
         <p class="tip" id="algo-note">最近垃圾 BFS：每一步用 BFS 找到最近的垃圾，沿最短路径过去；垃圾清完就停，不一定扫遍所有地面。</p>
       </div>
@@ -287,11 +331,11 @@ footer a{color:var(--teal);text-decoration:none;}
       <div class="sec-head">
         <div class="sec-no">05 / 局限</div>
         <h2>真实房间比网格地图复杂</h2>
-        <p class="lead">这张图里的障碍是固定的、垃圾是静止的、地图是已知的。真实扫地机器人还要面对建图、定位、动态障碍和能耗问题。</p>
+        <p class="lead">演示默认是一张静止的地图；把“垃圾随机产生”和“障碍物缓慢移动”打开，它就变成了一个小型的动态环境。真实扫地机器人还要额外面对建图、定位和能耗问题。</p>
       </div>
       <ul class="notes">
         <li><b>地图不是一开始就有的。</b>它要在未知环境里边走边建图，同时知道自己在哪（SLAM）；地图错了，路径规划也会错。</li>
-        <li><b>障碍会动。</b>宠物、人、地上的线缆和临时物品都可能移动；机器人需要实时检测并重新规划。</li>
+        <li><b>障碍会动。</b>宠物、人、地上的线缆和临时物品都可能移动。上面的开关就是这个情形的最小版本：因为每一步都重新 BFS，机器人才能绕开刚挪过来的障碍；如果只在开局规划一次，就会一头撞上去。</li>
         <li><b>覆盖不等于清扫干净。</b>走过一格不等于吸干净了；还要考虑吸力、刷子、边角和重复清扫。</li>
         <li><b>评估要全面。</b>除了覆盖率，还要看步数、重复率、时间、耗电、噪音、安全，以及摄像头/激光数据的隐私问题。</li>
       </ul>
@@ -323,20 +367,15 @@ footer a{color:var(--teal);text-decoration:none;}
 <script>
 const COLS = 15, ROWS = 10, CELL = 40;
 const DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
-const OBSTACLES = new Set([
+const BASE_OBSTACLES = [
   [4,1],[4,2],[4,3],[4,4],
   [9,5],[9,6],[9,7],[9,8],
   [2,7],[3,7],[4,7],
   [11,1],[11,2],[11,3],
   [7,2],[7,3]
-].map(([x,y]) => x + "," + y));
-const PASSABLE = [];
-for (let y = 0; y < ROWS; y++) {
-  for (let x = 0; x < COLS; x++) {
-    if (!OBSTACLES.has(x + "," + y)) PASSABLE.push({x, y});
-  }
-}
-const TOTAL_FLOOR = PASSABLE.length;
+].map(([x,y]) => x + "," + y);
+const DIRT_P = 0.05;   // 每步在走过的地面上新冒出一团垃圾的概率
+const OBST_P = 0.04;   // 每步挪动一件障碍的概率
 
 const canvas = document.getElementById("board");
 const ctx = canvas.getContext("2d");
@@ -348,9 +387,13 @@ const resetBtn = document.getElementById("reset");
 const newBtn = document.getElementById("new-map");
 const noteEl = document.getElementById("algo-note");
 const cleanedEl = document.getElementById("cleaned");
+const remainingEl = document.getElementById("remaining");
 const coverageEl = document.getElementById("coverage");
 const stepsEl = document.getElementById("steps");
 const revisitsEl = document.getElementById("revisits");
+const eventsEl = document.getElementById("events");
+const dynDirt = document.getElementById("dyn-dirt");
+const dynObst = document.getElementById("dyn-obst");
 
 const SPEEDS = {1: 220, 2: 120, 3: 60, 4: 25, 5: 8};
 const SPEED_NAMES = {1: "慢速", 2: "较慢", 3: "中速", 4: "快速", 5: "极速"};
@@ -366,8 +409,32 @@ let running = false;
 let state = null;
 
 function keyOf(c) { return c.x + "," + c.y; }
-function isPassable(x, y) {
-  return x >= 0 && x < COLS && y >= 0 && y < ROWS && !OBSTACLES.has(x + "," + y);
+function inBounds(x, y) { return x >= 0 && x < COLS && y >= 0 && y < ROWS; }
+function isPassable(x, y, obs) {
+  return inBounds(x, y) && !obs.has(x + "," + y);
+}
+function freeCells(obs) {
+  const out = [];
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (!obs.has(x + "," + y)) out.push({x, y});
+    }
+  }
+  return out;
+}
+function passableCount(obs) {
+  let n = 0;
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (!obs.has(x + "," + y)) n++;
+    }
+  }
+  return n;
+}
+function coveredCount() {
+  let n = 0;
+  state.visited.forEach((k) => { if (!state.obstacles.has(k)) n++; });
+  return n;
 }
 function shuffle(a) {
   for (let i = a.length - 1; i > 0; i--) {
@@ -378,12 +445,14 @@ function shuffle(a) {
 }
 
 function makeMap() {
-  const cells = PASSABLE.slice();
+  const obstacles = new Set(BASE_OBSTACLES);
+  const cells = freeCells(obstacles);
   const start = cells[Math.floor(Math.random() * cells.length)];
   const rest = shuffle(cells.filter(c => !(c.x === start.x && c.y === start.y)));
   const dirt = new Set(rest.slice(0, Math.min(30, rest.length)).map(keyOf));
   return {
     initialRobot: {x: start.x, y: start.y},
+    initialObstacles: obstacles,
     initialDirt: dirt
   };
 }
@@ -393,12 +462,15 @@ function resetSim() {
   running = false;
   const robot = state.initialRobot;
   state.robot = {x: robot.x, y: robot.y};
+  state.obstacles = new Set(state.initialObstacles);
   state.dirt = new Set(state.initialDirt);
   state.visited = new Set([keyOf(state.robot)]);
   state.path = [{x: robot.x, y: robot.y}];
   state.steps = 0;
   state.revisits = 0;
   state.cleaned = 0;
+  state.spawned = 0;
+  state.moved = 0;
   if (state.totalDirt === undefined) state.totalDirt = state.initialDirt.size;
   runBtn.textContent = "开始";
   updateStats();
@@ -451,10 +523,11 @@ function isFinished() {
   if (algo === "greedy") {
     return state.dirt.size === 0;
   }
-  return state.visited.size >= TOTAL_FLOOR;
+  return coveredCount() >= passableCount(state.obstacles);
 }
 
 function bfsPath(start, goalPredicate) {
+  const obs = state.obstacles;
   const startKey = keyOf(start);
   const queue = [start];
   const prev = new Map();
@@ -474,7 +547,7 @@ function bfsPath(start, goalPredicate) {
     }
     for (const [dx, dy] of DIRS) {
       const nx = cur.x + dx, ny = cur.y + dy;
-      if (!isPassable(nx, ny)) continue;
+      if (!isPassable(nx, ny, obs)) continue;
       const nk = nx + "," + ny;
       if (seen.has(nk)) continue;
       seen.add(nk);
@@ -483,6 +556,38 @@ function bfsPath(start, goalPredicate) {
     }
   }
   return null;
+}
+
+// 环境扰动：垃圾小概率重现在走过的地面；障碍小概率挪到相邻空格
+function applyDynamics() {
+  if (dynDirt.checked && Math.random() < DIRT_P) {
+    const candidates = [];
+    state.visited.forEach((k) => {
+      if (!state.dirt.has(k) && !state.obstacles.has(k) && k !== keyOf(state.robot)) candidates.push(k);
+    });
+    if (candidates.length) {
+      state.dirt.add(candidates[Math.floor(Math.random() * candidates.length)]);
+      state.spawned++;
+    }
+  }
+  if (dynObst.checked && Math.random() < OBST_P && state.obstacles.size) {
+    const list = [...state.obstacles];
+    const k = list[Math.floor(Math.random() * list.length)];
+    const [ox, oy] = k.split(",").map(Number);
+    const robotKey = keyOf(state.robot);
+    const spots = [];
+    for (const [dx, dy] of DIRS) {
+      const nx = ox + dx, ny = oy + dy, nk = nx + "," + ny;
+      if (!inBounds(nx, ny)) continue;
+      if (state.obstacles.has(nk) || state.dirt.has(nk) || nk === robotKey) continue;
+      spots.push(nk);
+    }
+    if (spots.length) {
+      state.obstacles.delete(k);
+      state.obstacles.add(spots[Math.floor(Math.random() * spots.length)]);
+      state.moved++;
+    }
+  }
 }
 
 function step() {
@@ -495,7 +600,7 @@ function step() {
     const options = [];
     for (const [dx, dy] of DIRS) {
       const nx = state.robot.x + dx, ny = state.robot.y + dy;
-      if (isPassable(nx, ny)) options.push({x: nx, y: ny});
+      if (isPassable(nx, ny, state.obstacles)) options.push({x: nx, y: ny});
     }
     next = options.length ? options[Math.floor(Math.random() * options.length)] : {x: state.robot.x, y: state.robot.y};
   } else if (algo === "greedy") {
@@ -518,19 +623,22 @@ function step() {
     state.dirt.delete(nk);
     state.cleaned++;
   }
+  applyDynamics();
   updateStats();
   draw();
   if (isFinished()) finish();
 }
 
 function updateStats() {
-  const total = state.totalDirt || 0;
-  const cleanPct = total ? Math.round(state.cleaned / total * 100) : 100;
-  const covPct = Math.round(state.visited.size / TOTAL_FLOOR * 100);
-  cleanedEl.textContent = state.cleaned + " / " + total + "（" + cleanPct + "%）";
+  const floor = passableCount(state.obstacles);
+  const covered = coveredCount();
+  const covPct = floor ? Math.round(covered / floor * 100) : 0;
+  cleanedEl.textContent = state.cleaned;
+  remainingEl.textContent = state.dirt.size;
   coverageEl.textContent = covPct + "%";
   stepsEl.textContent = state.steps;
   revisitsEl.textContent = state.revisits;
+  eventsEl.textContent = state.spawned + " / " + state.moved;
 }
 
 function draw() {
@@ -540,9 +648,9 @@ function draw() {
     for (let x = 0; x < COLS; x++) {
       const k = x + "," + y;
       const px = x * CELL, py = y * CELL;
-      ctx.fillStyle = OBSTACLES.has(k) ? "#16211F" : (state.visited.has(k) ? "#EEF8F5" : "#FBFCFA");
+      ctx.fillStyle = state.obstacles.has(k) ? "#26343E" : (state.visited.has(k) ? "rgba(53,224,196,.10)" : "#0B1218");
       ctx.fillRect(px, py, CELL, CELL);
-      ctx.strokeStyle = "#DEE4DF";
+      ctx.strokeStyle = "#1B2731";
       ctx.lineWidth = 1;
       ctx.strokeRect(px + 0.5, py + 0.5, CELL - 1, CELL - 1);
     }
@@ -554,7 +662,7 @@ function draw() {
     for (let i = 1; i < state.path.length; i++) {
       ctx.lineTo(state.path[i].x * CELL + CELL / 2, state.path[i].y * CELL + CELL / 2);
     }
-    ctx.strokeStyle = "rgba(14,124,107,.30)";
+    ctx.strokeStyle = "rgba(53,224,196,.32)";
     ctx.lineWidth = 3;
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
@@ -563,24 +671,31 @@ function draw() {
   // dirt
   state.dirt.forEach((k) => {
     const [x, y] = k.split(",").map(Number);
+    const cx = x * CELL + CELL / 2, cy = y * CELL + CELL / 2;
     ctx.beginPath();
-    ctx.arc(x * CELL + CELL / 2, y * CELL + CELL / 2, 7, 0, Math.PI * 2);
-    ctx.fillStyle = "#C08A2E";
+    ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+    ctx.fillStyle = "#F2B84B";
+    ctx.shadowColor = "rgba(242,184,75,.55)";
+    ctx.shadowBlur = 10;
     ctx.fill();
+    ctx.shadowBlur = 0;
   });
   // robot
   const rx = state.robot.x * CELL + CELL / 2;
   const ry = state.robot.y * CELL + CELL / 2;
   ctx.beginPath();
   ctx.arc(rx, ry, 14, 0, Math.PI * 2);
-  ctx.fillStyle = "#0E7C6B";
+  ctx.fillStyle = "#35E0C4";
+  ctx.shadowColor = "rgba(53,224,196,.65)";
+  ctx.shadowBlur = 16;
   ctx.fill();
-  ctx.strokeStyle = "#fff";
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "#0B1218";
   ctx.lineWidth = 3;
   ctx.stroke();
   ctx.beginPath();
   ctx.arc(rx, ry, 4, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(255,255,255,.85)";
+  ctx.fillStyle = "rgba(11,18,24,.8)";
   ctx.fill();
 }
 
@@ -604,6 +719,8 @@ speedEl.addEventListener("input", () => {
     timer = setInterval(step, speedMs());
   }
 });
+dynDirt.addEventListener("change", () => { updateStats(); });
+dynObst.addEventListener("change", () => { updateStats(); });
 
 newMap();
 </script>
