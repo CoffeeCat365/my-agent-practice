@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>扫地机器人是怎么工作的 · 案例 34</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2316211F'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%237FDBC8' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23E4B363'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#F5F6F2;
+  --surface:#FFFFFF;
+  --ink:#16211F;
+  --ink-2:#2C3B38;
+  --muted:#66756F;
+  --line:#DEE4DF;
+  --teal:#0E7C6B;
+  --teal-soft:#BFE3D8;
+  --clay:#B4501F;
+  --gold:#C08A2E;
+  --code-bg:#12201D;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  line-height:1.75;font-size:16px;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1080px;margin:0 auto;padding:0 clamp(16px,4vw,40px);}
+.hero{padding:clamp(48px,8vw,96px) 0 clamp(36px,6vw,64px);border-bottom:1px solid var(--line);}
+.hero-grid{display:grid;grid-template-columns:1fr;gap:32px;align-items:center;}
+@media(min-width:860px){.hero-grid{grid-template-columns:1.15fr .85fr;gap:48px;}}
+.kicker{font-size:13px;letter-spacing:.18em;color:var(--teal);font-weight:600;margin-bottom:18px;}
+h1{font-family:Georgia,"Songti SC","Noto Serif SC",serif;font-size:clamp(30px,5.2vw,52px);line-height:1.18;letter-spacing:-.01em;font-weight:700;}
+.hero-sub{margin-top:20px;font-size:clamp(15px,1.9vw,18px);color:var(--ink-2);max-width:36em;}
+.meta{margin-top:26px;display:flex;flex-wrap:wrap;gap:10px;}
+.meta span{font-size:12.5px;color:var(--muted);border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;}
+.hero-stage{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px 18px;}
+.hero-stage svg{display:block;width:100%;height:auto;}
+main{padding:8px 0 72px;}
+section{padding:clamp(40px,6vw,64px) 0;border-bottom:1px solid var(--line);}
+section:last-of-type{border-bottom:none;}
+.sec-head{margin-bottom:28px;}
+.sec-no{font-family:Georgia,serif;font-size:12px;letter-spacing:.16em;color:var(--clay);text-transform:uppercase;font-weight:600;margin-bottom:10px;}
+h2{font-family:Georgia,"Songti SC",serif;font-size:clamp(24px,3.6vw,34px);line-height:1.25;font-weight:700;}
+.lead{margin-top:14px;color:var(--ink-2);max-width:42em;font-size:16px;}
+.lead strong{color:var(--ink);font-weight:700;}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:clamp(18px,3vw,26px);}
+.panel + .panel{margin-top:20px;}
+.grid-2{display:grid;grid-template-columns:1fr;gap:20px;}
+@media(min-width:820px){.grid-2{grid-template-columns:1fr 1fr;}}
+.grid-3{display:grid;grid-template-columns:1fr;gap:16px;}
+@media(min-width:900px){.grid-3{grid-template-columns:repeat(3,1fr);}}
+.chart-title{font-size:15px;font-weight:700;color:var(--ink);margin-bottom:4px;}
+.chart-note{font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.6;}
+.cmp{display:grid;grid-template-columns:1fr;gap:16px;}
+@media(min-width:720px){.cmp{grid-template-columns:1fr 1fr;}}
+.cmp-card{border:1px solid var(--line);border-radius:10px;padding:18px;background:#FBFCFA;}
+.cmp-card h3{font-size:15px;margin-bottom:6px;}
+.cmp-card p{font-size:13.5px;color:var(--ink-2);}
+.cmp-card .tagline{display:inline-block;font-size:11.5px;color:var(--teal);background:#F1FAF7;border:1px solid var(--teal-soft);border-radius:4px;padding:1px 8px;margin-bottom:10px;}
+.cmp-card.clay .tagline{color:var(--clay);background:#FBF3EE;border-color:#EBC9B8;}
+.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;}
+.controls label{font-size:13px;color:var(--muted);}
+.btn{appearance:none;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:6px;padding:0 18px;height:44px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line);}
+.btn.ghost:hover{background:#FAFBF9;}
+.controls select{height:40px;border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:0 10px;font-family:inherit;font-size:13.5px;color:var(--ink);}
+.controls input[type=range]{accent-color:var(--teal);width:120px;}
+.board-wrap{margin-top:6px;}
+canvas{width:100%;height:auto;display:block;background:#FBFCFA;border:1px solid var(--line);border-radius:10px;}
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px;}
+@media(min-width:760px){.stat-grid{grid-template-columns:repeat(4,1fr);}}
+.stat{background:#FBFCFA;border:1px solid var(--line);border-radius:8px;padding:10px 12px;}
+.stat span{display:block;font-size:12px;color:var(--muted);}
+.stat b{font-family:Consolas,monospace;font-size:16px;color:var(--ink);}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--muted);}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:middle;}
+.legend .obs{border-radius:2px;}
+.tip{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.6;}
+.notes{display:grid;grid-template-columns:1fr;gap:12px;margin-top:6px;}
+.notes li{list-style:none;padding:14px 18px;background:var(--surface);border:1px solid var(--line);border-radius:8px;font-size:14.5px;color:var(--ink-2);}
+.notes li b{color:var(--ink);}
+.key-points{display:grid;grid-template-columns:1fr;gap:14px;margin-top:22px;}
+@media(min-width:760px){.key-points{grid-template-columns:1fr 1fr;}}
+.kp{border-left:3px solid var(--teal);background:var(--surface);padding:14px 18px;border-radius:0 8px 8px 0;}
+.kp h4{font-size:15px;margin-bottom:4px;}
+.kp p{font-size:13.5px;color:var(--muted);line-height:1.65;}
+.algo-card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;}
+.algo-card h3{font-size:15px;margin-bottom:6px;}
+.algo-card p{font-size:13px;color:var(--ink-2);}
+.algo-card ul{margin:8px 0 0 18px;font-size:13px;color:var(--muted);}
+footer{padding:36px 0 48px;color:var(--muted);font-size:12.5px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);}
+footer a{color:var(--teal);text-decoration:none;}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="kicker">人工智能通识 · 案例 34 · 扫地机器人（路径规划）</div>
+      <h1>扫地机器人<br>是怎么工作的</h1>
+      <p class="hero-sub">它没有人的眼睛，却能在房间里走完一遍。这一页用一张网格地图，拆开扫地机器人的感知—决策—执行：随机碰壁、最近垃圾 BFS、全覆盖 BFS，三种策略有什么不同。</p>
+      <div class="meta">
+        <span>网格地图</span>
+        <span>BFS 路径规划</span>
+        <span>覆盖率评估</span>
+        <span>纯前端演示</span>
+      </div>
+    </div>
+    <div class="hero-stage" aria-hidden="true">
+      <svg viewBox="0 0 420 250" role="img">
+        <defs>
+          <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
+            <path d="M30 0H0V30" fill="none" stroke="#DEE4DF" stroke-width="1"/>
+          </pattern>
+        </defs>
+        <rect x="15" y="15" width="390" height="220" fill="#FBFCFA" stroke="#DEE4DF"/>
+        <rect x="15" y="15" width="390" height="220" fill="url(#grid)"/>
+        <!-- obstacles -->
+        <rect x="135" y="45" width="30" height="90" fill="#16211F" opacity=".88"/>
+        <rect x="285" y="105" width="90" height="30" fill="#16211F" opacity=".88"/>
+        <rect x="225" y="45" width="30" height="60" fill="#16211F" opacity=".88"/>
+        <rect x="45" y="165" width="60" height="30" fill="#16211F" opacity=".88"/>
+        <!-- dirt -->
+        <g fill="#C08A2E">
+          <circle cx="105" cy="75" r="5"/><circle cx="195" cy="105" r="5"/><circle cx="255" cy="165" r="5"/>
+          <circle cx="345" cy="60" r="5"/><circle cx="375" cy="195" r="5"/><circle cx="180" cy="195" r="5"/>
+        </g>
+        <!-- path -->
+        <path d="M45 195 L90 195 L90 135 L120 135 L120 75 L180 75 L180 120 L240 120 L240 150 L300 150 L300 195 L360 195"
+              fill="none" stroke="#0E7C6B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6" opacity=".65"/>
+        <!-- robot -->
+        <circle cx="45" cy="195" r="13" fill="#0E7C6B" stroke="#fff" stroke-width="3"/>
+        <circle cx="45" cy="195" r="4" fill="#fff" opacity=".85"/>
+        <g fill="#66756F" font-size="10.5" font-family="Consolas,monospace" text-anchor="middle">
+          <text x="45" y="232">起点</text>
+        </g>
+        <text x="365" y="232" fill="#66756F" font-size="10.5" font-family="Consolas,monospace" text-anchor="middle">终点</text>
+      </svg>
+      <div class="chart-note" style="margin:8px 6px 0;">深色是障碍，金色是垃圾，绿色是机器人，虚线是规划出来的路径。</div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- 01 / 问题 -->
+  <section id="problem">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-no">01 / 问题</div>
+        <h2>为什么不能只靠随机乱走？</h2>
+        <p class="lead">随机碰壁不需要地图，走起来简单；但它没有记忆，容易反复经过同一块地面，垃圾清不干净，也很难保证“每个角落都扫到”。</p>
+      </div>
+      <div class="cmp">
+        <div class="cmp-card">
+          <span class="tagline">随机碰壁</span>
+          <h3>不看地图，碰到就转向</h3>
+          <p>每一步随机选一个能走的方向。优点是不需要建图；缺点是重复多、覆盖率不稳定，垃圾可能一直被漏掉。</p>
+        </div>
+        <div class="cmp-card clay">
+          <span class="tagline">地图 + 规划</span>
+          <h3>先找目标，再找最短路</h3>
+          <p>机器人先知道障碍、垃圾和已清扫区域，再用 BFS/A* 这样的搜索算法找一条到目标的路径；走完后再决定下一个目标。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 / 工作流程 -->
+  <section id="how">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-no">02 / 工作流程</div>
+        <h2>感知 → 决策 → 执行</h2>
+        <p class="lead">一个扫地机器人不是“边走边碰运气”，而是不断重复一个小循环：先看环境和自己的位置，再决定去哪，最后移动和清扫。</p>
+      </div>
+      <div class="grid-3">
+        <div class="panel">
+          <div class="chart-title">① 感知</div>
+          <div class="chart-note">传感器看到什么、障碍在哪里、我在哪。实际产品会用到碰撞传感器、摄像头、激光雷达等，并建立房间地图。</div>
+        </div>
+        <div class="panel">
+          <div class="chart-title">② 决策</div>
+          <div class="chart-note">决定“下一个目标”：最近的一团垃圾、最近的一块未清扫地面，还是回到充电座。然后用 BFS / A* 等搜索算法找路径。</div>
+        </div>
+        <div class="panel">
+          <div class="chart-title">③ 执行</div>
+          <div class="chart-note">轮子移动、滚刷刷地、吸尘、避障。遇到新障碍或卡住时，重新规划路径。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 / 交互演示 -->
+  <section id="demo">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-no">03 / 交互演示</div>
+        <h2>三种策略，同一张地图</h2>
+        <p class="lead">深色格子是障碍，金色圆点是垃圾，绿色圆是机器人。选择策略后点“开始”，观察路径、清理进度和步数。切换策略会重置这张地图。</p>
+      </div>
+
+      <div class="panel">
+        <div class="controls">
+          <label for="algo">策略</label>
+          <select id="algo">
+            <option value="random">随机碰壁（基线）</option>
+            <option value="greedy" selected>最近垃圾 BFS</option>
+            <option value="coverage">全覆盖 BFS</option>
+          </select>
+          <label for="speed">速度</label>
+          <input id="speed" type="range" min="1" max="5" value="3" step="1">
+          <span id="speed-label" class="chart-note" style="margin:0;">中速</span>
+          <button id="run" class="btn" type="button">开始</button>
+          <button id="reset" class="btn ghost" type="button">重置</button>
+          <button id="new-map" class="btn ghost" type="button">新地图</button>
+        </div>
+
+        <div class="board-wrap">
+          <canvas id="board" width="600" height="400"></canvas>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat"><span>已清理垃圾</span><b id="cleaned">0 / 30</b></div>
+          <div class="stat"><span>地面覆盖</span><b id="coverage">0%</b></div>
+          <div class="stat"><span>步数</span><b id="steps">0</b></div>
+          <div class="stat"><span>重复清扫</span><b id="revisits">0</b></div>
+        </div>
+
+        <div class="legend">
+          <span><i class="obs" style="background:#16211F;"></i>障碍</span>
+          <span><i style="background:#C08A2E;"></i>垃圾</span>
+          <span><i style="background:#0E7C6B;"></i>机器人</span>
+          <span><i style="background:#EEF8F5;border:1px solid #DEE4DF;"></i>已清扫地面</span>
+        </div>
+        <p class="tip" id="algo-note">最近垃圾 BFS：每一步用 BFS 找到最近的垃圾，沿最短路径过去；垃圾清完就停，不一定扫遍所有地面。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 / 三种策略 -->
+  <section id="strategies">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-no">04 / 策略对比</div>
+        <h2>同一个目标，三种走法</h2>
+        <p class="lead">没有哪一种策略在所有场景都最好。它们代表了三种不同的取舍：简单、目标和覆盖。</p>
+      </div>
+      <div class="grid-3">
+        <div class="algo-card">
+          <h3>随机碰壁</h3>
+          <p>不需要地图，每一步随机选择方向。</p>
+          <ul>
+            <li>优点：实现简单</li>
+            <li>缺点：重复多、覆盖不稳定</li>
+            <li>适合：作为“没有规划”的基线</li>
+          </ul>
+        </div>
+        <div class="algo-card">
+          <h3>最近垃圾 BFS</h3>
+          <p>目标是“垃圾”，用 BFS 找最近的垃圾并沿最短路径过去。</p>
+          <ul>
+            <li>优点：路径短，目标明确</li>
+            <li>缺点：贪心，可能留下未清扫地面</li>
+            <li>适合：局部清理、应急清扫</li>
+          </ul>
+        </div>
+        <div class="algo-card">
+          <h3>全覆盖 BFS</h3>
+          <p>目标是“未清扫地面”，每次走到最近的未访问格子。</p>
+          <ul>
+            <li>优点：可达区域全部覆盖</li>
+            <li>缺点：步数可能更多、路径较长</li>
+            <li>适合：完整清扫、定期大扫除</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 / 局限 -->
+  <section id="limits">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-no">05 / 局限</div>
+        <h2>真实房间比网格地图复杂</h2>
+        <p class="lead">这张图里的障碍是固定的、垃圾是静止的、地图是已知的。真实扫地机器人还要面对建图、定位、动态障碍和能耗问题。</p>
+      </div>
+      <ul class="notes">
+        <li><b>地图不是一开始就有的。</b>它要在未知环境里边走边建图，同时知道自己在哪（SLAM）；地图错了，路径规划也会错。</li>
+        <li><b>障碍会动。</b>宠物、人、地上的线缆和临时物品都可能移动；机器人需要实时检测并重新规划。</li>
+        <li><b>覆盖不等于清扫干净。</b>走过一格不等于吸干净了；还要考虑吸力、刷子、边角和重复清扫。</li>
+        <li><b>评估要全面。</b>除了覆盖率，还要看步数、重复率、时间、耗电、噪音、安全，以及摄像头/激光数据的隐私问题。</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 06 / 小结 -->
+  <section id="conclusion">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-no">06 / 小结</div>
+        <h2>一页看懂扫地机器人</h2>
+      </div>
+      <div class="key-points">
+        <div class="kp"><h4>感知是前提</h4><p>机器人需要知道障碍、垃圾和自己的位置；真实产品会借助传感器和地图。</p></div>
+        <div class="kp"><h4>决策是搜索</h4><p>先选目标，再用 BFS/A* 找路径；“最近垃圾”和“全覆盖”是两种不同的目标。</p></div>
+        <div class="kp"><h4>执行要闭环</h4><p>移动、清扫、避障、重新规划，不断重复“感知—决策—执行”的循环。</p></div>
+        <div class="kp"><h4>评估要全面</h4><p>覆盖率、步数、重复率、时间、电量、安全，都是评价扫地机器人的指标。</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <span>苏州大学 · 人工智能通识 · 案例 34 扫地机器人</span>
+  <span><a href="index.html">← 返回个人主页</a></span>
+</footer>
+
+<script>
+const COLS = 15, ROWS = 10, CELL = 40;
+const DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
+const OBSTACLES = new Set([
+  [4,1],[4,2],[4,3],[4,4],
+  [9,5],[9,6],[9,7],[9,8],
+  [2,7],[3,7],[4,7],
+  [11,1],[11,2],[11,3],
+  [7,2],[7,3]
+].map(([x,y]) => x + "," + y));
+const PASSABLE = [];
+for (let y = 0; y < ROWS; y++) {
+  for (let x = 0; x < COLS; x++) {
+    if (!OBSTACLES.has(x + "," + y)) PASSABLE.push({x, y});
+  }
+}
+const TOTAL_FLOOR = PASSABLE.length;
+
+const canvas = document.getElementById("board");
+const ctx = canvas.getContext("2d");
+const algoEl = document.getElementById("algo");
+const speedEl = document.getElementById("speed");
+const speedLabel = document.getElementById("speed-label");
+const runBtn = document.getElementById("run");
+const resetBtn = document.getElementById("reset");
+const newBtn = document.getElementById("new-map");
+const noteEl = document.getElementById("algo-note");
+const cleanedEl = document.getElementById("cleaned");
+const coverageEl = document.getElementById("coverage");
+const stepsEl = document.getElementById("steps");
+const revisitsEl = document.getElementById("revisits");
+
+const SPEEDS = {1: 220, 2: 120, 3: 60, 4: 25, 5: 8};
+const SPEED_NAMES = {1: "慢速", 2: "较慢", 3: "中速", 4: "快速", 5: "极速"};
+const MAX_RANDOM_STEPS = 800;
+const NOTES = {
+  random: "随机碰壁：每一步随机选一个能走的方向，不看地图，也不记住走过哪里；用来对比“没有规划”的效果。",
+  greedy: "最近垃圾 BFS：每一步用 BFS 找到最近的垃圾，沿最短路径过去；垃圾清完就停，不一定扫遍所有地面。",
+  coverage: "全覆盖 BFS：每一步用 BFS 找到最近的未清扫地面，直到所有可达地面都走到；覆盖更完整，但步数可能更多。"
+};
+
+let timer = null;
+let running = false;
+let state = null;
+
+function keyOf(c) { return c.x + "," + c.y; }
+function isPassable(x, y) {
+  return x >= 0 && x < COLS && y >= 0 && y < ROWS && !OBSTACLES.has(x + "," + y);
+}
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function makeMap() {
+  const cells = PASSABLE.slice();
+  const start = cells[Math.floor(Math.random() * cells.length)];
+  const rest = shuffle(cells.filter(c => !(c.x === start.x && c.y === start.y)));
+  const dirt = new Set(rest.slice(0, Math.min(30, rest.length)).map(keyOf));
+  return {
+    initialRobot: {x: start.x, y: start.y},
+    initialDirt: dirt
+  };
+}
+
+function resetSim() {
+  stopTimer();
+  running = false;
+  const robot = state.initialRobot;
+  state.robot = {x: robot.x, y: robot.y};
+  state.dirt = new Set(state.initialDirt);
+  state.visited = new Set([keyOf(state.robot)]);
+  state.path = [{x: robot.x, y: robot.y}];
+  state.steps = 0;
+  state.revisits = 0;
+  state.cleaned = 0;
+  if (state.totalDirt === undefined) state.totalDirt = state.initialDirt.size;
+  runBtn.textContent = "开始";
+  updateStats();
+  draw();
+}
+
+function newMap() {
+  state = makeMap();
+  state.totalDirt = state.initialDirt.size;
+  resetSim();
+}
+
+function stopTimer() {
+  if (timer) {
+    clearInterval(timer);
+    timer = null;
+  }
+}
+
+function speedMs() {
+  return SPEEDS[parseInt(speedEl.value, 10)] || 60;
+}
+
+function start() {
+  if (running) return;
+  if (isFinished()) resetSim();
+  running = true;
+  runBtn.textContent = "暂停";
+  stopTimer();
+  timer = setInterval(step, speedMs());
+}
+
+function pause() {
+  running = false;
+  stopTimer();
+  runBtn.textContent = "开始";
+}
+
+function finish() {
+  running = false;
+  stopTimer();
+  runBtn.textContent = "重新开始";
+}
+
+function isFinished() {
+  const algo = algoEl.value;
+  if (algo === "random") {
+    return state.dirt.size === 0 || state.steps >= MAX_RANDOM_STEPS;
+  }
+  if (algo === "greedy") {
+    return state.dirt.size === 0;
+  }
+  return state.visited.size >= TOTAL_FLOOR;
+}
+
+function bfsPath(start, goalPredicate) {
+  const startKey = keyOf(start);
+  const queue = [start];
+  const prev = new Map();
+  const seen = new Set([startKey]);
+  while (queue.length) {
+    const cur = queue.shift();
+    if (keyOf(cur) !== startKey && goalPredicate(cur)) {
+      const path = [];
+      let c = cur;
+      while (c) {
+        path.push({x: c.x, y: c.y});
+        const k = keyOf(c);
+        if (k === startKey) break;
+        c = prev.get(k);
+      }
+      return path.reverse();
+    }
+    for (const [dx, dy] of DIRS) {
+      const nx = cur.x + dx, ny = cur.y + dy;
+      if (!isPassable(nx, ny)) continue;
+      const nk = nx + "," + ny;
+      if (seen.has(nk)) continue;
+      seen.add(nk);
+      prev.set(nk, cur);
+      queue.push({x: nx, y: ny});
+    }
+  }
+  return null;
+}
+
+function step() {
+  if (!running) return;
+  if (isFinished()) { finish(); return; }
+  const algo = algoEl.value;
+  let next = null;
+
+  if (algo === "random") {
+    const options = [];
+    for (const [dx, dy] of DIRS) {
+      const nx = state.robot.x + dx, ny = state.robot.y + dy;
+      if (isPassable(nx, ny)) options.push({x: nx, y: ny});
+    }
+    next = options.length ? options[Math.floor(Math.random() * options.length)] : {x: state.robot.x, y: state.robot.y};
+  } else if (algo === "greedy") {
+    const path = bfsPath(state.robot, (c) => state.dirt.has(keyOf(c)));
+    if (!path || path.length < 2) { finish(); return; }
+    next = path[1];
+  } else {
+    const path = bfsPath(state.robot, (c) => !state.visited.has(keyOf(c)));
+    if (!path || path.length < 2) { finish(); return; }
+    next = path[1];
+  }
+
+  const nk = keyOf(next);
+  if (state.visited.has(nk)) state.revisits++;
+  state.visited.add(nk);
+  state.steps++;
+  state.robot = {x: next.x, y: next.y};
+  state.path.push({x: next.x, y: next.y});
+  if (state.dirt.has(nk)) {
+    state.dirt.delete(nk);
+    state.cleaned++;
+  }
+  updateStats();
+  draw();
+  if (isFinished()) finish();
+}
+
+function updateStats() {
+  const total = state.totalDirt || 0;
+  const cleanPct = total ? Math.round(state.cleaned / total * 100) : 100;
+  const covPct = Math.round(state.visited.size / TOTAL_FLOOR * 100);
+  cleanedEl.textContent = state.cleaned + " / " + total + "（" + cleanPct + "%）";
+  coverageEl.textContent = covPct + "%";
+  stepsEl.textContent = state.steps;
+  revisitsEl.textContent = state.revisits;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // floor, obstacles, visited
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      const k = x + "," + y;
+      const px = x * CELL, py = y * CELL;
+      ctx.fillStyle = OBSTACLES.has(k) ? "#16211F" : (state.visited.has(k) ? "#EEF8F5" : "#FBFCFA");
+      ctx.fillRect(px, py, CELL, CELL);
+      ctx.strokeStyle = "#DEE4DF";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px + 0.5, py + 0.5, CELL - 1, CELL - 1);
+    }
+  }
+  // path
+  if (state.path.length > 1) {
+    ctx.beginPath();
+    ctx.moveTo(state.path[0].x * CELL + CELL / 2, state.path[0].y * CELL + CELL / 2);
+    for (let i = 1; i < state.path.length; i++) {
+      ctx.lineTo(state.path[i].x * CELL + CELL / 2, state.path[i].y * CELL + CELL / 2);
+    }
+    ctx.strokeStyle = "rgba(14,124,107,.30)";
+    ctx.lineWidth = 3;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.stroke();
+  }
+  // dirt
+  state.dirt.forEach((k) => {
+    const [x, y] = k.split(",").map(Number);
+    ctx.beginPath();
+    ctx.arc(x * CELL + CELL / 2, y * CELL + CELL / 2, 7, 0, Math.PI * 2);
+    ctx.fillStyle = "#C08A2E";
+    ctx.fill();
+  });
+  // robot
+  const rx = state.robot.x * CELL + CELL / 2;
+  const ry = state.robot.y * CELL + CELL / 2;
+  ctx.beginPath();
+  ctx.arc(rx, ry, 14, 0, Math.PI * 2);
+  ctx.fillStyle = "#0E7C6B";
+  ctx.fill();
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(rx, ry, 4, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,255,255,.85)";
+  ctx.fill();
+}
+
+runBtn.addEventListener("click", () => {
+  if (running) pause(); else start();
+});
+resetBtn.addEventListener("click", () => {
+  resetSim();
+});
+newBtn.addEventListener("click", () => {
+  newMap();
+});
+algoEl.addEventListener("change", () => {
+  noteEl.textContent = NOTES[algoEl.value];
+  resetSim();
+});
+speedEl.addEventListener("input", () => {
+  speedLabel.textContent = SPEED_NAMES[speedEl.value];
+  if (running) {
+    stopTimer();
+    timer = setInterval(step, speedMs());
+  }
+});
+
+newMap();
+</script>
+</body>
+</html>
